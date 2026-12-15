@@ -1,4 +1,5 @@
 import base64
+from safety import filter_and_redact
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
@@ -39,10 +40,19 @@ def fetch_recent_emails(creds):
     return emails
 
 
-if __name__ == '__main__':
+'''if __name__ == '__main__':
     emails = fetch_recent_emails(load_creds())
     print(f'Found {len(emails)} emails in the last 24 hours\n')
     for e in emails:
+        preview = e['body'][:100].replace('\n', ' ')
+        print('Subject:', e['subject'])
+        print('Preview:', preview)
+        print('---')'''
+if __name__ == '__main__':
+    emails = fetch_recent_emails(load_creds())
+    safe = filter_and_redact(emails)
+    print(f'Fetched {len(emails)} emails, {len(emails) - len(safe)} dropped as sensitive\n')
+    for e in safe:
         preview = e['body'][:100].replace('\n', ' ')
         print('Subject:', e['subject'])
         print('Preview:', preview)
