@@ -1,4 +1,9 @@
 import base64
+import json
+import sys
+from formatter import format_brief
+from sender import send
+from triage import ask_claude, validate
 from safety import filter_and_redact
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
@@ -38,22 +43,26 @@ def fetch_recent_emails(creds):
             'body': extract_text(msg['payload'])[:3000],
         })
     return emails
+'''
+Runs the stages in order: fetch, filter and redact, Claude, validate, then format and send. 
+If any stage fails, the except branch prints only the error type to your terminal and sends a fixed failure message, with no email content in it.
+The inner try around the failure message means that if Telegram itself is the thing that broke, the program ends quietly instead of crashing again.
+'''
+def main():
+    try:
+        emails = fetch_recent_emails(load_creds())
+        safe = filter_and_redact(emails)
+        data = ask_claude(safe)
+        validate(data)
+        send(format_brief(data))
+    except Exception as e:
+        # Log only the error type, never email content
+        print('run failed:', type(e).__name__, file=sys.stderr)
+        try:
+            send('Inbox Brief failed today. Check the logs.')
+        except Exception:
+            pass
 
 
-'''if __name__ == '__main__':
-    emails = fetch_recent_emails(load_creds())
-    print(f'Found {len(emails)} emails in the last 24 hours\n')
-    for e in emails:
-        preview = e['body'][:100].replace('\n', ' ')
-        print('Subject:', e['subject'])
-        print('Preview:', preview)
-        print('---')'''
 if __name__ == '__main__':
-    emails = fetch_recent_emails(load_creds())
-    safe = filter_and_redact(emails)
-    print(f'Fetched {len(emails)} emails, {len(emails) - len(safe)} dropped as sensitive\n')
-    for e in safe:
-        preview = e['body'][:100].replace('\n', ' ')
-        print('Subject:', e['subject'])
-        print('Preview:', preview)
-        print('---')
+    main()
