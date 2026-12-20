@@ -1,6 +1,7 @@
 import base64
 import json
 import sys
+import os
 from formatter import format_brief
 from sender import send
 from triage import ask_claude, validate
@@ -12,7 +13,10 @@ SCOPES = ['https://www.googleapis.com/auth/gmail.readonly']
 
 
 def load_creds():
-    # Loads the permission token that auth.py saved earlier
+    # In the cloud, the token comes from a secret. Locally, from token.json.
+    raw = os.environ.get('GOOGLE_TOKEN_JSON')
+    if raw:
+        return Credentials.from_authorized_user_info(json.loads(raw), SCOPES)
     return Credentials.from_authorized_user_file('token.json', SCOPES)
 
 

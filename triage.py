@@ -18,7 +18,10 @@ Return only a JSON object, with no other text, using these keys:
 Each item in those three lists is an object with who and what, plus when for meetings and due for todo.
 - other_count: an integer, the number of emails that fit none of the lists
 (newsletters, receipts, notifications, promotions).
-Keep every string under 100 characters.'''
+Keep every string under 100 characters.
+Put each email in at most one list. Classify by the main purpose of the email. If a real person proposes, asks for or moves a call or meeting, use meetings, even if they want a reply. If a real person offers a job, project or other opportunity, use collab, even if they ask whether you are interested. Use todo when the reader must complete a task or confirm something such as an appointment, a form or a deadline.
+Use meetings only when a real person is asking to schedule, move or join a call or meeting. Automated notifications, alerts, receipts, promotions and suspicious messages count toward other_count.
+If a when or due value is unknown, use an empty string.'''
 
 
 def neutralize(text):
@@ -67,9 +70,12 @@ def validate(data):
 URL = re.compile(r'https?://\S+|www\.\S+')
 EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+')
 PHONE = re.compile(r'\+?\d[\d\s().-]{8,}\d')
+DOMAIN = re.compile(
+    r'\b(?:[\w-]+\.)+(?:com|net|org|io|co|app|edu|gov|us|info|biz|ai|dev|me|ly)\b', re.I)
 
 
 def clean_output(s):
     for pattern in (URL, EMAIL, PHONE):
         s = pattern.sub('', s)
+    s = DOMAIN.sub(lambda m: m.group(0).replace('.', '[.]'), s)
     return s.strip()
