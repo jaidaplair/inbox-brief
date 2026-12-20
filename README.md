@@ -35,6 +35,7 @@ Gmail (read-only) → filter & redact → Claude → validate & clean → format
 - **`triage.py`** sends the cleaned emails to Claude. The prompt tells it that email text is untrusted data, not instructions, and it gets no tools. It has to answer in JSON.
 - Then I check that JSON strictly (exact keys, types, lengths). If it's off, the run fails. If it passes, I strip links, email addresses and phone numbers, and break up bare domains like `example[.]com` so they can't be tapped.
 - **`formatter.py`** and **`sender.py`** build the message in my own code and send it to one chat ID that lives in my config, never anywhere an email could reach.
+- It runs every morning at about 7 AM Eastern through GitHub Actions, with credentials stored as repository secrets.
 
 If anything breaks along the way, I get a fixed "Inbox Brief failed today" message instead of half a brief. The logs only record the type of error, never email text.
 
@@ -99,7 +100,7 @@ The most useful part wasn't the score. In Run 1, every miss was the same email: 
 
 ## Next
 
-- [ ] Run it daily with GitHub Actions
+- [X] Run it daily with GitHub Actions
 - [ ] Handle HTML emails
 - [ ] Number the emails so my code does the counting instead of the model
 - [ ] Better PII detection
